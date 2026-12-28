@@ -1,7 +1,13 @@
-# 克学上网 · Claude Control
+<p align="center">
+  <img src="docs/app-icon.png" width="128" height="128" alt="克学上网应用图标，小克举着绿色盾牌">
+</p>
 
-**相信克学，拒绝玄学。**  
-克劳德你个王八蛋给我等着。
+<h1 align="center">克学上网 · Claude Control</h1>
+
+<p align="center">
+  <strong>相信克学，拒绝玄学。</strong><br>
+  克劳德你个王八蛋给我等着。
+</p>
 
 给 Claude Desktop、Claude Code 和 Orca 用的 macOS 菜单栏工具。电脑唤醒或切换网络时，先检查代理和网络，再让应用重连。
 
