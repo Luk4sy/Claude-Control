@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Luk4sy/Claude-Control/releases/download/v1.7/Claude-Control-1.7-arm64.dmg"><img src="docs/download.svg" width="226" height="50" alt="下载 macOS 版 v1.7（DMG）"></a><br>
+  <a href="https://github.com/Luk4sy/Claude-Control/releases/download/v1.8/Claude-Control-1.8-arm64.dmg"><img src="docs/download.svg" width="226" height="50" alt="下载 macOS 版 v1.8（DMG）"></a><br>
   <sub>Apple 芯片 · macOS 14+ · <a href="https://github.com/Luk4sy/Claude-Control/releases/latest">版本说明</a> · <a href="LICENSE">MIT</a></sub>
 </p>
 
@@ -21,7 +21,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.webp">
-    <img src="docs/dashboard-light.webp" width="800" alt="克学上网主面板，显示五项网络检查、应用接入状态和最近动态">
+    <img src="docs/dashboard-light.webp" width="800" alt="克学上网主面板，显示五项网络检查、应用联网状态和最近动态">
   </picture><br>
   <sub>主面板示例　·　<a href="docs/dashboard-light.png">浅色原图</a>　·　<a href="docs/dashboard-dark.png">深色原图</a></sub>
 </p>
@@ -40,11 +40,13 @@ Mac 刚睡醒，Wi-Fi 连上了，代理还没准备好，后台的应用可能�
 
 ## 开始使用
 
-克学上网常驻 macOS 菜单栏。准备好支持系统 HTTPS 代理和 TUN 的代理客户端，打开 [DMG 安装包](https://github.com/Luk4sy/Claude-Control/releases/download/v1.7/Claude-Control-1.7-arm64.dmg)，按图配置。
+克学上网常驻 macOS 菜单栏。准备好支持系统 HTTPS 代理和 TUN 的代理客户端，打开 [DMG 安装包](https://github.com/Luk4sy/Claude-Control/releases/download/v1.8/Claude-Control-1.8-arm64.dmg)，按图配置。
 
 ![开启系统 HTTPS 代理和 TUN，核对出口并一键配置。Claude Desktop 和 Orca 从 Dock 的克学版入口启动。若面板显示「普通启动」，先保存工作再点「重开接入」。Claude Code 新开会话即可，原代理可从菜单栏恢复](docs/diagrams/setup.svg)
 
 启动 Claude Desktop 或 Orca 时，认准 **Dock 里带小克角标的「克学版」**。从原图标启动不会自动接入网关。
+
+点菜单栏盾牌或打开主面板，就能看到每个应用的联网状态。「已放行 · 暂无连接」在空闲时很常见。「已阻断」旁边会写明原因。这里显示的是本地网关状态，无法判断远端服务是否可用。
 
 <details>
 <summary><strong>第一次打开被 macOS 拦住了？</strong></summary>

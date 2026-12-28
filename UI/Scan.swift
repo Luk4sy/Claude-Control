@@ -4,8 +4,9 @@ import Combine
 final class Scan:ObservableObject {
     @Published var readings=[Probe:Reading]()
     @Published var setup=false
-    @Published var gateway="正在启动"
-    @Published var allowed=false
+    @Published var access:GatewayAccess = .checking("正在启动")
+    var gateway:String {access.message}
+    var allowed:Bool {access == .allowed}
     @Published var locked=false
     @Published var running=false
     @Published var last="—"
@@ -28,8 +29,7 @@ final class Scan:ObservableObject {
         last=String(stamp.string(from:Date()).suffix(8))
     }
     func update(_ app:App,_ changed:Bool){
-        if gateway != app.state {gateway=app.state}
-        if allowed != app.open {allowed=app.open}
+        if access != app.access {access=app.access}
         if locked != app.paused {locked=app.paused}
         if changed || events.isEmpty {
             events=read(logfile).components(separatedBy:"\n").filter{!$0.isEmpty}.suffix(5).reversed().map{String($0.dropFirst(11))}

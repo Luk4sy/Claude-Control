@@ -9,7 +9,8 @@ enum Keke:String, CaseIterable {
     })
     static func mood(_ scan:Scan)->Self {
         if scan.locked || scan.gateway=="休眠锁定" {return .sleep}
-        if scan.checkingFull || ["正在启动","唤醒复检","正在验证网络","网络变化，正在复检","重新检查中"].contains(scan.gateway) {return .inspect}
+        if scan.checkingFull {return .inspect}
+        if case .checking = scan.access {return .inspect}
         return scan.allowed ? .happy:.alert
     }
 }

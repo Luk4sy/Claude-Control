@@ -18,7 +18,7 @@ assert(scan.readings.count==5)
 a.check=c
 a.desktop.states=Dictionary(uniqueKeysWithValues:Desktop.allCases.map{($0,$0.snapshot())})
 scan.update(a,true)
-scan.allowed=true;scan.gateway="本地网关已放行"
+scan.access = .allowed
 let vc=NSHostingController(rootView:Dashboard(controller:a,scan:scan))
 let win=NSWindow(contentViewController:vc)
 func shot(_ name:String){
@@ -36,13 +36,13 @@ let view=setup.view
 let image=view.bitmapImageRepForCachingDisplay(in:view.bounds)!
 view.cacheDisplay(in:view.bounds,to:image)
 try! image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/visual/setup.png"))
-shot("ready");scan.checkingFull=true;shot("inspect");scan.checkingFull=false;scan.manualPass+=1;RunLoop.main.run(until:Date().addingTimeInterval(1.4));shot("replay");RunLoop.main.run(until:Date().addingTimeInterval(3.6))
-scan.allowed=false;scan.gateway="TUN 路由偏离预期";scan.readings[.v6]=Reading(phase:.fail,value:"en0",time:"10:22:34",ms:16);scan.readings[.dns]=Reading(phase:.skipped,value:"前置检查未通过");scan.readings[.exitIP]=scan.readings[.dns]
+shot("ready");scan.checkingFull=true;shot("checking");scan.checkingFull=false;scan.manualPass+=1;RunLoop.main.run(until:Date().addingTimeInterval(1.4));shot("replay");RunLoop.main.run(until:Date().addingTimeInterval(3.6))
+scan.access = .blocked("TUN 路由偏离预期");scan.readings[.v6]=Reading(phase:.fail,value:"en0",time:"10:22:34",ms:16);scan.readings[.dns]=Reading(phase:.skipped,value:"前置检查未通过");scan.readings[.exitIP]=scan.readings[.dns]
 win.appearance=NSAppearance(named:.darkAqua)
 shot("failure")
-scan.reset();scan.gateway="已手动锁定";scan.locked=true
+scan.reset();scan.access = .blocked("已手动锁定");scan.locked=true
 shot("locked")
 END
 swiftc -swift-version 5 build/visual/main.swift Dashboard.swift Desktop.swift UI/*.swift Setup/*.swift -o build/visual/test
 build/visual/test
-for f in ready inspect replay failure locked;do sips -Z 850 "build/visual/$f.png" --out "build/visual/$f-small.png" >/dev/null;done
+for f in ready checking replay failure locked;do sips -Z 850 "build/visual/$f.png" --out "build/visual/$f-small.png" >/dev/null;done

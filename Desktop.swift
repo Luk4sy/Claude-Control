@@ -25,24 +25,37 @@ enum Desktop: String,CaseIterable {
         return DesktopState(running:true,configured:usesFlag(pid),connections:count)
     }
 }
-struct DesktopState {
-    var running=false,configured=false,connections=0
-    var text:String {
-        if !running{return "未运行"}
-        let detail=connections==0 ? "暂无连接":"网关连接 "+String(connections)
-        return (configured ? "已指定代理":"普通启动")+" · "+detail
-    }
-}
 final class DesktopMonitor:ObservableObject {
     @Published var states=[Desktop:DesktopState]()
     @Published var pending=Set<Desktop>()
-    var sampling=false
+    private var sampling=false
+    private var generation=0
+
+    func status(for target:Desktop, installed:Bool, gateway:GatewayAccess)->AppNetworkStatus {
+        .desktop(states[target],installed:installed,pending:pending.contains(target),gateway:gateway)
+    }
+
+    func invalidateConnections(){
+        generation += 1
+        states=states.mapValues { state in
+            var next=state
+            next.connections=nil
+            return next
+        }
+    }
+
     func sample(){
         guard !sampling else{return}
         sampling=true
+        let current=generation
         DispatchQueue.global(qos:.utility).async {
             let next=Dictionary(uniqueKeysWithValues:Desktop.allCases.map{($0,$0.snapshot())})
-            DispatchQueue.main.async {self.states=next;self.sampling=false}
+            DispatchQueue.main.async {
+                self.sampling=false
+                // A sample that straddled a lock cannot describe the new tunnels.
+                guard self.generation==current else {self.sample();return}
+                if self.states != next {self.states=next}
+            }
         }
     }
     func alert(_ message:String){
@@ -93,21 +106,24 @@ final class DesktopMonitor:ObservableObject {
 struct DesktopRows:View {
     let app:App
     @ObservedObject var monitor:DesktopMonitor
+    let gateway:GatewayAccess
     var body:some View{
         VStack(spacing:12) {
             ForEach(Desktop.allCases,id:\.self){ target in
                 let state=monitor.states[target] ?? DesktopState()
                 let pending=monitor.pending.contains(target)
+                let installed=target.installed
+                let status=monitor.status(for:target,installed:installed,gateway:gateway)
                 HStack(spacing:10){
-                    Image(nsImage:NSWorkspace.shared.icon(forFile:target.url.path)).resizable().frame(width:34,height:34)
+                    Image(nsImage:NSWorkspace.shared.icon(forFile:target.url.path)).resizable().frame(width:34,height:34).accessibilityHidden(true)
                     VStack(alignment:.leading,spacing:3){
                         Text(target.title).fontWeight(.medium)
-                        Text(pending ? "处理中…" : state.text).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    Spacer()
+                        AppNetworkLabel(status:status)
+                    }.accessibilityElement(children:.combine)
+                    Spacer(minLength:0)
                     Button(state.configured ? "显示应用":(state.running ? "重开接入…":"通过网关启动")){
                         monitor.start(target,app)
-                    }.disabled(!target.installed || pending || (!app.open && !state.configured))
+                    }.disabled(!installed || pending || status == .sampling || (gateway != .allowed && !state.configured))
                 }
             }
         }

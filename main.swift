@@ -94,14 +94,17 @@ struct Check {
     }
 }
 struct Card: View {
-    let title:String,mood:Keke,check:Check,when:String
+    let app:App
+    @ObservedObject var scan:Scan
+    @ObservedObject var monitor:DesktopMonitor
     var body: some View {
+        let check=app.check
         VStack(alignment:.leading,spacing:12){
             HStack(spacing:10){
-                Mascot(mood:mood).frame(width:52,height:54)
+                Mascot(mood:Keke.mood(scan)).frame(width:52,height:54)
                 VStack(alignment:.leading,spacing:3) {
                     Text("克学上网 · Claude Control").font(.caption).foregroundStyle(.secondary)
-                    Text(title).font(.system(size:15,weight:.semibold))
+                    Text(scan.gateway).font(.system(size:15,weight:.semibold))
                 }
             }
             Divider()
@@ -110,8 +113,17 @@ struct Card: View {
                 row("IPv4 · IPv6",check.v4+" · "+check.v6)
                 row("域名解析",check.dns ? "可用 · 未验证防泄漏" : "未确认")
                 row("代理出口",check.ip.isEmpty ? "未确认" : check.ip)
-                row("最近检查",when)
+                row("最近检查",scan.last)
             }.font(.system(size:12))
+            Divider()
+            Grid(alignment:.leading,horizontalSpacing:12,verticalSpacing:6) {
+                ForEach(Desktop.allCases,id:\.self){ target in
+                    GridRow {
+                        Text(target.title)
+                        AppNetworkLabel(status:monitor.status(for:target,installed:target.installed,gateway:scan.access))
+                    }.accessibilityElement(children:.combine)
+                }
+            }.font(.callout)
             Text("仅管控接入 127.0.0.1:17897 的 HTTPS 隧道").font(.system(size:11)).foregroundStyle(.secondary)
         }.padding(.horizontal,17).padding(.vertical,12).frame(width:320,alignment:.leading)
     }
@@ -125,7 +137,11 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
     let queue=DispatchQueue(label:"net.harbor.check")
     var proc:Process?, writer:FileHandle?, ready=false
     var check=Check(),epoch=0,busy=false,sleeping=false,paused=fm.fileExists(atPath:lockfile.path)
-    var state="",when="—",open=false,online=false,lastOK=Date.distantPast
+    var online=false,lastOK=Date.distantPast
+    private(set) var access:GatewayAccess = .checking("正在启动")
+    var open:Bool {access == .allowed}
+    private var menuVisible=false
+    private var showingStatus:Bool {menuVisible || window?.isVisible == true}
     let scan=Scan()
     let desktop=DesktopMonitor()
     var window:NSWindow?
@@ -135,16 +151,31 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
         lines.append(stamp.string(from:Date())+"  "+message)
         try? lines.joined(separator:"\n").write(to:logfile,atomically:true,encoding:.utf8)
     }
-    func set(_ message:String,_ ok:Bool=false){
-        let valid=ok && ready && online && !paused && !sleeping
-        if let w=writer {try? w.write(contentsOf:Data((valid ? "allow:\(check.port)\n":"deny\n").utf8))}
-        let value=paused ? "已手动锁定" : (sleeping ? "休眠锁定" : (!ready ? "本地网关未就绪" : message))
-        let changed=value != state || valid != open
+    func set(_ requested:GatewayAccess){
+        var next:GatewayAccess
+        if paused {next = .blocked("已手动锁定")}
+        else if sleeping {next = .blocked("休眠锁定")}
+        else if !ready || writer == nil {next = .unavailable}
+        else if !online {next = .blocked("网络不可用")}
+        else {next=requested}
+        if let writer {
+            let command=next == .allowed ? "allow:\(check.port)\n" : "deny\n"
+            do {try writer.write(contentsOf:Data(command.utf8))}
+            catch {next = .unavailable}
+        }
+        let valid=next == .allowed
+        let value=next.message
+        let changed=access != next
         if changed {
             log(value+(check.ip.isEmpty ? "" : " · "+check.ip))
             if open && !valid && !sleeping && !paused {NSSound.beep()}
         }
-        state=value;open=valid;scan.update(self,changed)
+        if open != valid {
+            desktop.invalidateConnections()
+            if showingStatus {desktop.sample()}
+        }
+        access=next
+        scan.update(self,changed)
         if changed || status.button?.image == nil {
             let image=NSImage(systemSymbolName:valid ? "checkmark.shield.fill":"exclamationmark.shield.fill",accessibilityDescription:value)
             image?.isTemplate=true;status.button?.image=image
@@ -154,12 +185,12 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
     }
     func invalidate(_ reason:String){
         scan.reset();epoch+=1;busy=false;check=Check();lastOK = .distantPast
-        set(reason)
+        set(.checking(reason))
         let id=epoch
         DispatchQueue.main.asyncAfter(deadline:.now()+0.7){if self.epoch==id {self.tick()}}
     }
     func tick(_ force:Bool=false){
-        if window?.isVisible == true { desktop.sample() }
+        if showingStatus { desktop.sample() }
         guard ready && !paused && !sleeping && online else{return}
         if open && Date().timeIntervalSince(lastOK)>10 {invalidate("检查过期，重新验证");return}
         if busy{return}
@@ -180,16 +211,15 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
             DispatchQueue.main.async {
                 guard self.epoch==id else{return}
                 self.busy=false;self.check=c;self.scan.finish(records)
-                self.when=String(stamp.string(from:Date()).suffix(8))
                 if force {
                     self.log("完整检测通过 "+String(records.values.filter{$0.phase == .pass}.count)+"/5 项")
                     self.scan.manualPass+=1
                     self.scan.update(self,true)
                 }
                 let reason=c.issue
-                if reason.isEmpty {self.lastOK=Date();self.set("本地网关已放行",true)}
+                if reason.isEmpty {self.lastOK=Date();self.set(.allowed)}
                 else {
-                    self.set(reason)
+                    self.set(.blocked(reason))
                 }
             }
         }
@@ -204,7 +234,7 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
             self.writer=nil;self.ready=false;self.invalidate("网关退出")
             DispatchQueue.main.asyncAfter(deadline:.now()+5){self.startGate()}
         }}
-        do {try child.run()}catch{set("启动失败");return}
+        do {try child.run()}catch{set(.unavailable);return}
         DispatchQueue.global().async {
             let data=output.fileHandleForReading.availableData
             DispatchQueue.main.async {
@@ -219,7 +249,7 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
         DistributedNotificationCenter.default().addObserver(self,selector:#selector(dockRequest(_:)),name:dockName,object:nil)
         if let target=dockTarget {DispatchQueue.main.async {self.openFromDock(target)}}
         else if !CommandLine.arguments.contains("--background") {DispatchQueue.main.async { self.showWindow() }}
-        menu.delegate=self;status.menu=menu;set("正在启动");startGate()
+        menu.delegate=self;status.menu=menu;set(.checking("正在启动"));startGate()
         let nc=NSWorkspace.shared.notificationCenter
         nc.addObserver(forName:NSWorkspace.willSleepNotification,object:nil,queue:.main){_ in self.sleeping=true;self.invalidate("休眠锁定")}
         nc.addObserver(forName:NSWorkspace.didWakeNotification,object:nil,queue:.main){_ in self.sleeping=false;self.invalidate("唤醒复检")}
@@ -235,9 +265,14 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
     func item(_ title:String,_ action:Selector){
         let i=NSMenuItem(title:title,action:action,keyEquivalent:"");i.target=self;menu.addItem(i)
     }
+    func menuWillOpen(_ menu:NSMenu){
+        menuVisible=true
+        desktop.sample()
+    }
+    func menuDidClose(_ menu:NSMenu){menuVisible=false}
     func menuNeedsUpdate(_ menu:NSMenu){
         menu.removeAllItems()
-        let view=NSHostingView(rootView:Card(title:state,mood:Keke.mood(scan),check:check,when:when))
+        let view=NSHostingView(rootView:Card(app:self,scan:scan,monitor:desktop))
         view.frame.size=view.fittingSize
         let head=NSMenuItem();head.view=view;menu.addItem(head);menu.addItem(.separator())
         item("打开克学上网 · Claude Control",#selector(showWindow))

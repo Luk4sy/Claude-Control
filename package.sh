@@ -2,6 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 n="克学上网 · Claude Control.app"
+version=$(plutil -extract CFBundleShortVersionString raw -- Info.plist)
+[[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
+if [[ "$(plutil -extract CFBundleShortVersionString raw -- "build/$n/Contents/Info.plist")" != "$version" ]]; then
+  echo "请先运行 ./build.sh 构建当前版本" >&2
+  exit 1
+fi
 stage=$(mktemp -d "$PWD/build/dmg.XXXXXX")
 ditto --norsrc "build/$n" "$stage/$n"
 codesign --verify --deep --strict "$stage/$n"
@@ -16,7 +22,8 @@ cp 使用说明.txt "$stage/安装与使用.txt"
 cp LICENSE "$stage/LICENSE.txt"
 ln -s /Applications "$stage/Applications"
 mkdir -p dist
-out="$PWD/dist/Claude-Control-1.7-arm64.dmg"
-hdiutil create -ov -volname '克学上网 1.7' -srcfolder "$stage" -format UDZO -fs HFS+ "$out"
+out="$PWD/dist/Claude-Control-$version-arm64.dmg"
+hdiutil create -ov -volname "克学上网 $version" -srcfolder "$stage" -format UDZO -fs HFS+ "$out"
 hdiutil verify "$out" | tail -1
-shasum -a 256 "$out"
+(cd dist && shasum -a 256 "${out##*/}" > SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt)
+cat dist/SHA256SUMS.txt

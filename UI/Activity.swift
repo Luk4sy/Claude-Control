@@ -4,23 +4,26 @@ struct Activity:View {
     @ObservedObject var scan:Scan
     var body:some View{
         VStack(spacing:14) {
-            VStack(alignment:.leading,spacing:12) {
+            VStack(alignment:.leading,spacing:9) {
                 HStack {
-                    Text("应用接入").font(.headline)
+                    Text("应用联网状态").font(.headline)
                     Spacer()
                     Button("一键配置…",action:app.showSetup).buttonStyle(.borderedProminent)
                 }
                 Divider()
-                DesktopRows(app:app,monitor:app.desktop)
+                DesktopRows(app:app,monitor:app.desktop,gateway:scan.access)
                 Divider()
                 HStack(spacing:10) {
-                    Image(systemName:"terminal.fill").font(.title2).frame(width:34)
-                    Text("Claude Code").fontWeight(.medium)
-                    Spacer()
-                    Button(scan.code ? "已配置代理":"接入…",action:app.integrate)
+                    Image(systemName:"terminal.fill").font(.title2).frame(width:34).accessibilityHidden(true)
+                    VStack(alignment:.leading,spacing:3) {
+                        Text("Claude Code").fontWeight(.medium)
+                        AppNetworkLabel(status:.code(configured:scan.code,gateway:scan.access))
+                    }.accessibilityElement(children:.combine)
+                    Spacer(minLength:0)
+                    Button(scan.code ? "恢复原代理…":"接入…",action:app.integrate)
                         .buttonStyle(.borderless).help(scan.code ? "恢复原代理":"接入本地网关")
                 }
-                Text("连接数为实时采样，仅管控经过网关的 HTTPS 隧道。").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text("仅显示本地网关状态。Claude Code 设置在新会话生效。").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }.padding(17).background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:16))
             VStack(alignment:.leading,spacing:10) {
                 HStack{
