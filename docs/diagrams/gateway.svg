@@ -22,41 +22,60 @@
       .detail { font-size: 24px; }
       .title { font-size: 28px; }
     }
+    @media (prefers-color-scheme: dark) {
+      #paper stop:nth-child(1) { stop-color: #392821; }
+      #paper stop:nth-child(2) { stop-color: #272323; }
+      #paper stop:nth-child(3) { stop-color: #1b302e; }
+      #grid circle { fill: #e4bf99; opacity: .09; }
+      text { fill: #fff4e8; }
+      .detail { fill: #eee0d4; }
+      .green { fill: #70dfc7; }
+      .orange { fill: #ffb380; }
+      .paper { stroke: #51423b; }
+      .panel { fill: #211f20; stroke: #544941; }
+      .notice { fill: #432e24; stroke: #7d523a; }
+      .warm { fill: #784f3e; }
+      .cool { fill: #205f53; }
+      .amber-stroke { stroke: #ffb380; }
+      .mint-stroke { stroke: #70dfc7; }
+      .mint-spark { fill: #70dfc7; }
+      .white { fill: #452316; }
+    }
   </style>
-  <rect x="1" y="1" width="798" height="458" rx="27" fill="url(#paper)" stroke="#ecdfd1" stroke-width="2"/>
+  <rect class="paper" x="1" y="1" width="798" height="458" rx="27" fill="url(#paper)" stroke="#ecdfd1" stroke-width="2"/>
   <rect x="2" y="2" width="796" height="456" rx="26" fill="url(#grid)"/>
   <!-- 正常放行时的连接路径 -->
   <g transform="translate(0 52)" text-anchor="middle">
-    <rect x="22" y="-31" width="756" height="62" rx="17" fill="#fff" stroke="#e9dac9" stroke-width="2"/>
+    <rect class="panel" x="22" y="-31" width="756" height="62" rx="17" fill="#fff" stroke="#e9dac9" stroke-width="2"/>
     <text x="117" y="8">已接入的应用</text>
     <text x="320" y="8" class="green">本地网关</text>
     <text x="502" y="8">本机代理</text>
     <text x="690" y="8">目标服务</text>
-    <path stroke="#128170" class="line" d="M214 0h34m-10 -9 10 9 -10 9M393 0h35m-10 -9 10 9 -10 9M579 0h35m-10 -9 10 9 -10 9"/>
+    <path stroke="#128170" class="mint-stroke line" d="M214 0h34m-10 -9 10 9 -10 9M393 0h35m-10 -9 10 9 -10 9M579 0h35m-10 -9 10 9 -10 9"/>
   </g>
   <!-- 断开、复检和放行 -->
   <g text-anchor="middle">
     <g transform="translate(134 167)">
-      <circle r="63" fill="#ffdab8"/>
+      <circle class="warm" r="63" fill="#ffdab8"/>
       <use xlink:href="#sleep" transform="translate(-62 -61) scale(.88)"/>
-      <path class="line" stroke="#a7461d" d="M-78 -31h9l-9 11h10m-11 -35h13l-13 15h14" transform="rotate(-12 -72 -45)"/>
+      <path class="amber-stroke line" stroke="#a7461d" d="M-78 -31h9l-9 11h10m-11 -35h13l-13 15h14" transform="rotate(-12 -72 -45)"/>
       <text y="101" class="title">锁定网关</text>
       <text class="detail" y="137">合盖、唤醒或切网</text>
       <text class="detail" y="168">断开连接，拒绝新请求</text>
     </g>
     <g transform="translate(400 167)">
-      <circle r="63" fill="#ffe4bb"/>
+      <circle class="warm" r="63" fill="#ffe4bb"/>
       <use xlink:href="#inspect" transform="translate(-62 -61) scale(.88)"/>
-      <path class="line" stroke="#bf5725" d="M54 -49l8 -12M63 -39l13 -5"/>
+      <path class="amber-stroke line" stroke="#bf5725" d="M54 -49l8 -12M63 -39l13 -5"/>
       <text y="101" class="title">重新检查</text>
       <text class="detail" y="137">先查代理和路由</text>
       <text class="detail" y="168">再查出口和 DNS</text>
     </g>
     <g transform="translate(666 167)">
-      <circle r="63" fill="#cceee1"/>
+      <circle class="cool" r="63" fill="#cceee1"/>
       <use xlink:href="#happy" transform="translate(-62 -61) scale(.88)"/>
-      <use xlink:href="#spark" x="68" y="-38" fill="#138371"/>
-      <use xlink:href="#spark" transform="translate(54 -55) scale(.6)" fill="#138371"/>
+      <use class="mint-spark" xlink:href="#spark" x="68" y="-38" fill="#138371"/>
+      <use class="mint-spark" xlink:href="#spark" transform="translate(54 -55) scale(.6)" fill="#138371"/>
       <text class="green title" y="101">允许重连</text>
       <text class="detail" y="137">通过本机代理转发</text>
       <text class="detail" y="168">代理断开时不直连</text>
@@ -65,14 +84,14 @@
     <text class="detail green" x="533" y="150">五项通过</text>
   </g>
   <g class="line">
-    <path d="M222 176Q266 164 311 176m-11 -15 11 15 -17 7" stroke="#bc5b2d"/>
-    <path d="M489 176Q533 164 578 176m-11 -15 11 15 -17 7" stroke="#138371"/>
-    <path d="M400 348v24m-10 -10 10 10 10 -10" stroke="#bc5b2d"/>
+    <path class="amber-stroke" d="M222 176Q266 164 311 176m-11 -15 11 15 -17 7" stroke="#bc5b2d"/>
+    <path class="mint-stroke" d="M489 176Q533 164 578 176m-11 -15 11 15 -17 7" stroke="#138371"/>
+    <path class="amber-stroke" d="M400 348v24m-10 -10 10 10 10 -10" stroke="#bc5b2d"/>
   </g>
   <!-- 检查未通过时 -->
   <g transform="translate(0 411)">
-    <rect x="22" y="-30" width="756" height="60" rx="16" fill="#fff0e0" stroke="#edc39f" stroke-width="2"/>
-    <g class="line" stroke="#ae481d" transform="translate(57 0)">
+    <rect class="notice" x="22" y="-30" width="756" height="60" rx="16" fill="#fff0e0" stroke="#edc39f" stroke-width="2"/>
+    <g class="amber-stroke line" stroke="#ae481d" transform="translate(57 0)">
       <rect x="-12" y="-3" width="24" height="17" rx="4"/><path d="M-7 -4v-4a7 7 0 0 1 14 0v4M0 4v4"/>
     </g>
     <text x="86" y="8" class="orange">未通过就保持锁定</text>

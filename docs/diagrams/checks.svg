@@ -22,21 +22,39 @@
       .detail { font-size: 24px; }
       .title { font-size: 28px; }
     }
+    @media (prefers-color-scheme: dark) {
+      #paper stop:nth-child(1) { stop-color: #392821; }
+      #paper stop:nth-child(2) { stop-color: #272323; }
+      #paper stop:nth-child(3) { stop-color: #1b302e; }
+      #grid circle { fill: #e4bf99; opacity: .09; }
+      text { fill: #fff4e8; }
+      .detail { fill: #eee0d4; }
+      .green { fill: #70dfc7; }
+      .orange { fill: #ffb380; }
+      .paper { stroke: #51423b; }
+      .panel { fill: #211f20; stroke: #544941; }
+      .notice { fill: #432e24; stroke: #7d523a; }
+      .cool { fill: #205f53; }
+      .amber-stroke { stroke: #ffb380; }
+      .mint-stroke { stroke: #70dfc7; }
+      .mint-spark { fill: #70dfc7; }
+      .white { fill: #452316; }
+    }
   </style>
-  <rect x="1" y="1" width="798" height="492" rx="27" fill="url(#paper)" stroke="#ecdfd1" stroke-width="2"/>
+  <rect class="paper" x="1" y="1" width="798" height="492" rx="27" fill="url(#paper)" stroke="#ecdfd1" stroke-width="2"/>
   <rect x="2" y="2" width="796" height="490" rx="26" fill="url(#grid)"/>
   <defs>
     <g id="tick">
       <circle r="12" fill="#117e6a"/>
       <path class="line" d="M-5 0l3.5 4 7 -8" stroke="white" style="stroke-width:2.7"/>
     </g>
-    <g id="clock" stroke="#aa491b" class="line" style="stroke-width:2.4">
+    <g id="clock" stroke="#aa491b" class="amber-stroke line" style="stroke-width:2.4">
       <circle r="10.5"/><path d="M0 -6v6l4 2"/>
     </g>
   </defs>
   <!-- 前三项先查；任一失败则跳过出口与 DNS -->
   <g transform="translate(20 20)">
-    <rect width="510" height="186" rx="19" fill="#fff" stroke="#edd9c6" stroke-width="2"/>
+    <rect class="panel" width="510" height="186" rx="19" fill="#fff" stroke="#edd9c6" stroke-width="2"/>
     <use xlink:href="#clock" x="32" y="30"/>
     <text x="57" y="38" class="orange">约每 4 秒一次</text>
     <use xlink:href="#tick" x="32" y="74"/><text x="55" y="82">系统代理</text>
@@ -47,10 +65,10 @@
     <text x="207" y="124" class="detail">两条测试路由都走</text>
     <text x="207" y="163" class="detail">你选定的虚拟网卡</text>
   </g>
-  <path d="M52 212v27m-10 -10 10 10 10 -10" class="line" stroke="#138371"/>
+  <path d="M52 212v27m-10 -10 10 10 10 -10" class="mint-stroke line" stroke="#138371"/>
   <text x="78" y="233" class="green detail">全部通过才继续，否则跳过后两项</text>
   <g transform="translate(20 246)">
-    <rect width="510" height="144" rx="19" fill="#fff" stroke="#edd9c6" stroke-width="2"/>
+    <rect class="panel" width="510" height="144" rx="19" fill="#fff" stroke="#edd9c6" stroke-width="2"/>
     <use xlink:href="#clock" x="32" y="30"/>
     <text x="57" y="38" class="orange">约每分钟一次</text>
     <use xlink:href="#tick" x="32" y="74"/><text x="55" y="82">公网出口</text>
@@ -58,23 +76,23 @@
     <use xlink:href="#tick" x="32" y="116"/><text x="55" y="124">DNS 解析</text>
     <text x="184" y="124" class="detail">本机能解析测试域名</text>
   </g>
-  <g class="line" stroke="#138371">
+  <g class="mint-stroke line" stroke="#138371">
     <path d="M540 111H552Q562 111 562 121V307Q562 317 552 317H540M562 204H586m-10 -10 10 10 -10 10"/>
     <circle cx="562" cy="204" r="5" fill="#fff"/>
   </g>
   <g transform="translate(685 150)" text-anchor="middle">
-    <circle r="79" fill="#d7f2e8" stroke="#117e6a" stroke-width="7" stroke-linecap="round" stroke-dasharray="86.275 13" transform="rotate(-85)"/>
+    <circle class="cool mint-stroke" r="79" fill="#d7f2e8" stroke="#117e6a" stroke-width="7" stroke-linecap="round" stroke-dasharray="86.275 13" transform="rotate(-85)"/>
     <use xlink:href="#happy" x="-70" y="-68"/>
-    <use xlink:href="#spark" x="79" y="-64" fill="#138371"/>
-    <use xlink:href="#spark" transform="translate(-82 -50) scale(.7)" fill="#138371"/>
+    <use class="mint-spark" xlink:href="#spark" x="79" y="-64" fill="#138371"/>
+    <use class="mint-spark" xlink:href="#spark" transform="translate(-82 -50) scale(.7)" fill="#138371"/>
     <text class="green title" y="130">5/5 项通过</text>
     <text class="detail" y="170">各项的检测时间</text>
     <text class="detail" y="202">可能不同</text>
   </g>
   <!-- 变更出口必须先独立核实 -->
   <g transform="translate(0 441)">
-    <rect x="20" y="-32" width="760" height="64" rx="16" fill="#fff0e0" stroke="#edc39f" stroke-width="2"/>
-    <g class="line" stroke="#a7461d" transform="translate(55 0)" style="stroke-width:3">
+    <rect class="notice" x="20" y="-32" width="760" height="64" rx="16" fill="#fff0e0" stroke="#edc39f" stroke-width="2"/>
+    <g class="amber-stroke line" stroke="#a7461d" transform="translate(55 0)" style="stroke-width:3">
       <circle r="13"/><path d="M0 -6v7m0 5v.3"/>
     </g>
     <text x="83" y="8" class="orange">出口 IP 变了？</text>

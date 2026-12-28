@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="226" height="50" viewBox="0 0 226 50" role="img" aria-labelledby="title">
+  <title id="title">下载 macOS 版 v1.7</title>
+  <style>
+    rect { fill: #ad421e; }
+    .ink { color: #fffaf4; }
+    text { font: 600 16px -apple-system, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif; fill: currentColor; }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #ffb57d; }
+      .ink { color: #452316; }
+    }
+  </style>
+  <rect width="226" height="50" rx="13"/>
+  <g class="ink">
+    <path d="M29 14v14m-6-6 6 6 6-6M19 29v4q0 2 2 2h16q2 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="103" y="30.5" text-anchor="middle">下载 macOS 版</text>
+    <path d="M168 14v22" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="196" y="30.5" text-anchor="middle" style="font-size:15px">v1.7</text>
+  </g>
+</svg>

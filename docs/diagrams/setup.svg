@@ -22,13 +22,31 @@
       .detail { font-size: 24px; }
       .title { font-size: 28px; }
     }
+    @media (prefers-color-scheme: dark) {
+      #paper stop:nth-child(1) { stop-color: #392821; }
+      #paper stop:nth-child(2) { stop-color: #272323; }
+      #paper stop:nth-child(3) { stop-color: #1b302e; }
+      #grid circle { fill: #e4bf99; opacity: .09; }
+      text { fill: #fff4e8; }
+      .detail { fill: #eee0d4; }
+      .green { fill: #70dfc7; }
+      .orange { fill: #ffb380; }
+      .paper { stroke: #51423b; }
+      .panel { fill: #211f20; stroke: #544941; }
+      .warm { fill: #784f3e; }
+      .amber-stroke { stroke: #ffb380; }
+      .mint-stroke { stroke: #70dfc7; }
+      .amber-spark { fill: #ffb380; }
+      .primary { fill: #ffb380; }
+      .white { fill: #452316; }
+    }
   </style>
-  <rect x="1" y="1" width="798" height="498" rx="27" fill="url(#paper)" stroke="#ecdfd1" stroke-width="2"/>
+  <rect class="paper" x="1" y="1" width="798" height="498" rx="27" fill="url(#paper)" stroke="#ecdfd1" stroke-width="2"/>
   <rect x="2" y="2" width="796" height="496" rx="26" fill="url(#grid)"/>
   <!-- 首次配置 -->
   <g transform="translate(58 45)">
     <path stroke="#e4b38d" stroke-width="3" d="M0 0v174"/>
-    <g fill="#a94921">
+    <g class="primary" fill="#a94921">
       <circle r="19"/><circle cy="58" r="19"/><circle cy="116" r="19"/><circle cy="174" r="19"/>
     </g>
     <g text-anchor="middle">
@@ -38,24 +56,24 @@
     <text x="42" y="8">把「克学上网」拖进「应用程序」</text>
     <text x="42" y="66">开启系统 HTTPS 代理和 TUN</text>
     <text x="42" y="124">打开克学上网，核对出口 IP，勾选应用</text>
-    <rect x="38" y="148" width="344" height="53" rx="15" fill="#a5421e"/>
+    <rect class="primary" x="38" y="148" width="344" height="53" rx="15" fill="#a5421e"/>
     <text x="210" y="182" class="white" text-anchor="middle">信任出口并一键配置</text>
     <path d="M366 188l30 11 -13 5 -6 13Z" stroke="#663522" stroke-width="2.8" stroke-linejoin="round" fill="white"/>
   </g>
   <g transform="translate(644 130)">
-    <circle r="95" fill="#ffe0bc"/>
+    <circle class="warm" r="95" fill="#ffe0bc"/>
     <use xlink:href="#inspect" transform="translate(-96 -94) scale(1.37)"/>
-    <path class="line" stroke="#bf5725" d="M82 -72l10 -16M91 -58l18 -5"/>
-    <use xlink:href="#spark" fill="#b85525" x="-93" y="-48"/>
-    <use xlink:href="#spark" fill="#b85525" transform="translate(-82 -65) scale(.6)"/>
+    <path class="amber-stroke line" stroke="#bf5725" d="M82 -72l10 -16M91 -58l18 -5"/>
+    <use class="amber-spark" xlink:href="#spark" fill="#b85525" x="-93" y="-48"/>
+    <use class="amber-spark" xlink:href="#spark" fill="#b85525" transform="translate(-82 -65) scale(.6)"/>
   </g>
   <!-- 各应用的入口 -->
-  <g class="line" stroke="#138371">
+  <g class="mint-stroke line" stroke="#138371">
     <path d="M268 246v14q0 10 -10 10h-15v17m-10 -10 10 10 10 -10M268 260q0 10 10 10h340q10 0 10 10v7m-10 -10 10 10 10 -10"/>
   </g>
   <g transform="translate(22 299)">
-    <rect width="438" height="180" rx="19" fill="#fff" stroke="#b8dacc" stroke-width="2"/>
-    <g class="line" stroke="#117e6a" transform="translate(42 34)" style="stroke-width:3">
+    <rect class="panel" width="438" height="180" rx="19" fill="#fff" stroke="#b8dacc" stroke-width="2"/>
+    <g class="mint-stroke line" stroke="#117e6a" transform="translate(42 34)" style="stroke-width:3">
       <rect x="-17" y="-13" width="34" height="22" rx="4"/><path d="M0 10v6m-9 0h18"/>
     </g>
     <text x="75" y="43" class="green">Claude Desktop / Orca</text>
@@ -64,8 +82,8 @@
     <text x="23" y="156" class="detail">再回到面板点「重开接入」</text>
   </g>
   <g transform="translate(478 299)">
-    <rect width="300" height="180" rx="19" fill="#fff" stroke="#b8dacc" stroke-width="2"/>
-    <g class="line" stroke="#117e6a" transform="translate(42 35)" style="stroke-width:3">
+    <rect class="panel" width="300" height="180" rx="19" fill="#fff" stroke="#b8dacc" stroke-width="2"/>
+    <g class="mint-stroke line" stroke="#117e6a" transform="translate(42 35)" style="stroke-width:3">
       <rect x="-17" y="-13" width="34" height="26" rx="4"/><path d="M-10 -5l5 5 -5 5M0 5h8"/>
     </g>
     <text x="75" y="43" class="green">Claude Code</text>
