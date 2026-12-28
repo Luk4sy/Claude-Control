@@ -12,12 +12,12 @@ struct SetupPanel:View {
     private var first:Bool {read(baseline).isEmpty}
     private var available:Bool {
         !working && Installer.stable && app.ready && app.online && !scan.locked && !scan.checkingFull &&
-        (scan.allowed || (first && app.check.issue=="出口 IP 待确认")) && (code || !picks.isEmpty)
+        (scan.allowed || (first && app.check.canApprove)) && (code || !picks.isEmpty)
     }
     func apply() {
         guard available else{return}
         let c=app.check
-        guard !c.ip.isEmpty,c.dns,c.proxy,c.v4==c.tun,c.v6==c.tun,Date().timeIntervalSince(c.last)<75 else{
+        guard !c.ip.isEmpty,c.dns,c.proxy,c.v4==c.tun,c.v6==c.tun,!c.needsFull(at:Date()) else{
             app.refresh();report=["请等待出口复检后再试"];return
         }
         do {
@@ -70,7 +70,7 @@ struct SetupPanel:View {
                 VStack(alignment:.leading,spacing:5){
                     if !Installer.stable {
                         Text("先将应用拖入「应用程序」文件夹，再从那里打开。").foregroundStyle(.orange)
-                    }else if first && app.check.issue=="出口 IP 待确认" {
+                    }else if first && app.check.canApprove {
                         Text("请核对首次使用的网络").bold()
                         Text(app.check.endpoint+"   ·   "+app.check.tun+"   ·   "+app.check.ip).monospacedDigit()
                         Text("点击配置将此出口设为可信地址。").foregroundStyle(.secondary)
@@ -88,7 +88,7 @@ struct SetupPanel:View {
             }
             HStack{
                 if !report.isEmpty {Button("重新选择"){report=[]}}
-                else if NetworkProfile.saved != nil {Button("重选网络…"){app.rediscover()}.disabled(working)}
+                else if NetworkProfile.exists {Button("重选网络…"){app.rediscover()}.disabled(working)}
                 Spacer()
                 Button(report.isEmpty ? "稍后配置":"完成"){dismiss()}.disabled(working)
                 if report.isEmpty {

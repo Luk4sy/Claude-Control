@@ -41,10 +41,15 @@ struct TracePanel:View{
             Divider().padding(.vertical,7)
             HStack {
                 if app.check.issue=="出口 IP 待确认" && !app.check.ip.isEmpty && replay.isEmpty {
-                    Text("出口与已确认地址不一致").foregroundStyle(.orange)
+                    Text(read(baseline).isEmpty ? "首次使用请核对出口" : "出口与已确认地址不一致").foregroundStyle(.orange)
                     Spacer();Button("核对新出口…",action:app.approve)
                 }else{
-                    Text(replay.isEmpty ? "本地约 4 秒一次 · 出口与 DNS 约 60 秒一次":"回放仅展示记录，不会改变网关状态").foregroundStyle(.secondary)
+                    Text(replay.isEmpty ? "本地约 4 秒 · 出口与 DNS 约 20 秒":"回放仅展示记录，不会改变网关状态").foregroundStyle(.secondary)
+                    Spacer()
+                    if replay.isEmpty {
+                        Button("路径详情", systemImage: "list.bullet.rectangle", action:app.showDetails)
+                            .buttonStyle(.borderless)
+                    }
                 }
             }.font(.callout).frame(height:24)
         }.padding(.horizontal,19).padding(.vertical,12)

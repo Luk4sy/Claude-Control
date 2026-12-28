@@ -1,5 +1,6 @@
 import Cocoa
 import SwiftUI
+import Combine
 
 enum Desktop: String,CaseIterable {
     case claude="Claude",orca="Orca"
@@ -15,14 +16,28 @@ enum Desktop: String,CaseIterable {
     func usesFlag(_ pid:pid_t)->Bool {
         run("/bin/ps",["-ww","-p",String(pid),"-o","command="]).split(whereSeparator:{$0.isWhitespace}).contains(Substring(flag))
     }
-    func snapshot()->DesktopState {
-        let prefix=url.path+"/Contents/"
-        let rows=run("/bin/ps",["-axo","pid=,comm="]).split(separator:"\n").map{$0.split(maxSplits:1,whereSeparator:{$0.isWhitespace})}.filter{$0.count==2 && $0[1].hasPrefix(prefix)}
-        guard let m=rows.first(where:{$0[1]==prefix+"MacOS/"+rawValue}),let pid=Int32(m[0]) else{return DesktopState()}
-        let ids=rows.map{String($0[0])}.joined(separator:",")
-        let sockets=run("/usr/sbin/lsof",["-nP","-a","-p",ids,"-iTCP","-sTCP:ESTABLISHED","-Fn"])
-        let count=sockets.split(separator:"\n").filter{$0.hasSuffix("->127.0.0.1:17897")}.count
-        return DesktopState(running:true,configured:usesFlag(pid),connections:count)
+    func snapshot(processes: String, proxyPort: Int,
+                  query: (String, [String]) -> String? = output) -> DesktopState {
+        let prefix = url.path + "/Contents/"
+        let pairs: [[Substring]] = processes.split(separator: "\n").map {
+            $0.split(maxSplits: 1, whereSeparator: \.isWhitespace)
+        }
+        let rows = pairs.filter { row -> Bool in
+            guard row.count == 2, Int32(row[0]) != nil else { return false }
+            return row[1].hasPrefix(prefix)
+        }
+        guard let main = rows.first(where: { $0[1] == prefix+"MacOS/"+rawValue }) else { return DesktopState() }
+        guard let arguments = query("/bin/ps", ["-ww", "-p", String(main[0]), "-o", "command="]) else {
+            return DesktopState(running: true, auditFailed: true)
+        }
+        let managed = arguments.split(whereSeparator: \.isWhitespace).contains(Substring(flag))
+        let ids = rows.map { String($0[0]) }.joined(separator: ",")
+        let options = ["-nP", "-a", "-p", ids, "-i", "-FpfPnT"]
+        guard let report = query("/usr/sbin/lsof", options) else {
+            return DesktopState(running: true, configured: managed, auditFailed: true)
+        }
+        let sample = SocketAudit(report: report, proxyPort: proxyPort)
+        return DesktopState(running: true, configured: managed, connections: sample.gateway, audit: sample)
     }
 }
 final class DesktopMonitor:ObservableObject {
@@ -30,6 +45,21 @@ final class DesktopMonitor:ObservableObject {
     @Published var pending=Set<Desktop>()
     private var sampling=false
     private var generation=0
+    private var warningApps = Set<Desktop>()
+    var onAudit: ((Desktop, SocketAudit?) -> Void)?
+    var hasWarning: Bool { !warningApps.isEmpty }
+    var proxyPort = 0
+
+    func receive(_ readings: [Desktop:DesktopState]) {
+        if states != readings { states = readings }
+        for (target, state) in readings where !state.auditFailed {
+            if let warning = state.warning {
+                if warningApps.insert(target).inserted { onAudit?(target, warning) }
+            } else if warningApps.remove(target) != nil {
+                onAudit?(target, nil)
+            }
+        }
+    }
 
     func status(for target:Desktop, installed:Bool, gateway:GatewayAccess)->AppNetworkStatus {
         .desktop(states[target],installed:installed,pending:pending.contains(target),gateway:gateway)
@@ -48,16 +78,24 @@ final class DesktopMonitor:ObservableObject {
         guard !sampling else{return}
         sampling=true
         let current=generation
+        let currentPort = proxyPort
         DispatchQueue.global(qos:.utility).async {
-            let next=Dictionary(uniqueKeysWithValues:Desktop.allCases.map{($0,$0.snapshot())})
+            let processes = output("/bin/ps", ["-axo", "pid=,comm="])
+            let port = currentPort > 0 ? currentPort : NetworkProfile.saved?.port ?? 0
+            let next = Dictionary(uniqueKeysWithValues: Desktop.allCases.map { target in
+                let state = processes.map { target.snapshot(processes: $0, proxyPort: port) }
+                    ?? DesktopState(auditFailed: true)
+                return (target, state)
+            })
             DispatchQueue.main.async {
                 self.sampling=false
                 // A sample that straddled a lock cannot describe the new tunnels.
-                guard self.generation==current else {self.sample();return}
-                if self.states != next {self.states=next}
+                guard self.generation==current else { self.sample(); return }
+                self.receive(next)
             }
         }
     }
+
     func alert(_ message:String){
         let a=NSAlert();a.messageText=message;a.runModal()
     }

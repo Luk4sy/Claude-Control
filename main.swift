@@ -16,83 +16,21 @@ let stamp = DateFormatter()
 stamp.dateFormat = "yyyy-MM-dd HH:mm:ss"
 try! fm.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
 func read(_ file: URL)->String { (try? String(contentsOf:file,encoding:.utf8))?.trimmingCharacters(in:.whitespacesAndNewlines) ?? "" }
-func run(_ name:String,_ args:[String])->String {
+func output(_ name:String, _ args:[String]) -> String? {
     let process=Process(), pipe=Pipe()
     process.executableURL=URL(fileURLWithPath:name); process.arguments=args
-    process.standardOutput=pipe; process.standardError=FileHandle.nullDevice
+    process.standardOutput=pipe
+    process.standardError=name == "/usr/sbin/lsof" ? pipe : FileHandle.nullDevice
     process.environment=["PATH":"/usr/bin:/bin:/usr/sbin:/sbin","LC_ALL":"C"]
-    do {try process.run()} catch {return ""}
+    do {try process.run()} catch {return nil}
     let data=pipe.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
-    return process.terminationStatus == 0 ? String(decoding:data,as:UTF8.self) : ""
+    // lsof exits 1, without a diagnostic, when there are no matching sockets.
+    if name == "/usr/sbin/lsof" && process.terminationStatus == 1 && data.isEmpty {return ""}
+    guard process.terminationStatus == 0 else {return nil}
+    return String(decoding:data,as:UTF8.self)
 }
-func ipProbe(_ upstream:String)->String {
-    let result=run("/usr/bin/curl",["-q","-fsS","--max-time","5","--proxy",upstream,"--noproxy","","https://www.cloudflare.com/cdn-cgi/trace"])
-    for line in result.split(separator:"\n") where line.hasPrefix("ip=") {
-        let ip=String(line.dropFirst(3))
-        var addr=in_addr()
-        if inet_pton(AF_INET,ip,&addr)==1 {return ip}
-    }
-    return ""
-}
-struct Check {
-    var port=0, tun=""
-    var endpoint:String {"127.0.0.1:"+String(port)}
-    var profile:NetworkProfile {NetworkProfile(port:port,device:tun)}
-    var v4="—",v6="—",proxy=false,dns=false,ip="",last=Date.distantPast
-    var issue:String {
-        if !proxy {return "系统 HTTPS 代理异常"}
-        if v4 != tun || v6 != tun {return "TUN 路由偏离预期"}
-        if ip.isEmpty {return "代理出口未确认"}
-        if !dns {return "本机域名解析失败"}
-        if ip != read(baseline) {return "出口 IP 待确认"}
-        return ""
-    }
-    mutating func sample(_ full:Bool, report:(Probe,Reading)->Void)->[Probe:Reading] {
-        var records=[Probe:Reading]()
-        var start=DispatchTime.now().uptimeNanoseconds
-        func begin(_ probe:Probe){
-            report(probe,Reading(phase:.running))
-            start=DispatchTime.now().uptimeNanoseconds
-        }
-        func end(_ probe:Probe,_ pass:Bool,_ value:String){
-            let ms=Int((DispatchTime.now().uptimeNanoseconds-start)/1_000_000)
-            let r=Reading(phase:pass ? .pass:.fail,value:value,time:Date().formatted(.dateTime.hour(.twoDigits(amPM:.omitted)).minute().second()),ms:ms)
-            records[probe]=r;report(probe,r)
-        }
-        func skip(_ probe:Probe){
-            let r=Reading(phase:.skipped,value:"前置检查未通过")
-            records[probe]=r;report(probe,r)
-        }
-        func route(_ args:[String])->String {
-            let text=run("/sbin/route",["-n","get"]+args)
-            return text.split(separator:"\n").first{$0.contains("interface:")}?.split(separator:" ").last.map(String.init) ?? "无"
-        }
-        begin(.proxy)
-        let saved=NetworkProfile.saved
-        let seen=NetworkProfile.proxyPort(run("/usr/sbin/scutil",["--proxy"]))
-        let oldPort=port,oldDevice=tun
-        port=seen ?? 0
-        proxy=seen != nil && (saved==nil || saved?.port==port)
-        end(.proxy,proxy,proxy ? endpoint:"本机代理不匹配")
-        begin(.v4);v4=route(["1.1.1.1"]);tun=saved?.device ?? (NetworkProfile.valid(v4) ? v4:"");end(.v4,v4==tun,v4)
-        begin(.v6);v6=route(["-inet6","2606:4700:4700::1111"]);end(.v6,v6==tun,v6)
-        guard proxy && v4==tun && v6==tun else{
-            ip="";dns=false;last = .distantPast;skip(.exitIP);skip(.dns);return records
-        }
-        if full || oldPort != port || oldDevice != tun {
-            begin(.exitIP);ip=ipProbe("http://"+endpoint);dns=false
-            end(.exitIP,!ip.isEmpty && ip==read(baseline),ip.isEmpty ? "未取得出口":ip)
-            if !ip.isEmpty {
-                begin(.dns)
-                dns=run("/usr/bin/dscacheutil",["-q","host","-a","name","www.cloudflare.com"]).contains("ip_address:")
-                end(.dns,dns,dns ? "解析成功":"解析失败")
-            }else {skip(.dns)}
-            last=Date()
-        }
-        return records
-    }
-}
+func run(_ name:String, _ args:[String]) -> String {output(name,args) ?? ""}
 struct Card: View {
     let app:App
     @ObservedObject var scan:Scan
@@ -104,15 +42,17 @@ struct Card: View {
                 Mascot(mood:Keke.mood(scan)).frame(width:52,height:54)
                 VStack(alignment:.leading,spacing:3) {
                     Text("克学上网 · Claude Control").font(.caption).foregroundStyle(.secondary)
-                    Text(scan.gateway).font(.system(size:15,weight:.semibold))
+                    Text(scan.auditWarning ? "发现网关外连接" : scan.gateway).font(.system(size:15,weight:.semibold))
                 }
             }
             Divider()
             Grid(alignment:.leading,horizontalSpacing:18,verticalSpacing:7){
                 row("系统代理",check.proxy ? check.endpoint : "未确认")
                 row("IPv4 · IPv6",check.v4+" · "+check.v6)
-                row("域名解析",check.dns ? "可用 · 未验证防泄漏" : "未确认")
-                row("代理出口",check.ip.isEmpty ? "未确认" : check.ip)
+                row("代理 DNS",check.dns ? "DoH 解析成功" : "未确认")
+                row("系统 DNS",scan.evidence?.resolver.label ?? "未检查")
+                row("IPv6 出口",scan.evidence == nil ? "未检查" : (scan.evidence?.ipv6 == nil ? "未测得" : "已取得读数"))
+                row("IPv4 出口",check.ip.isEmpty ? "未确认" : check.ip)
                 row("最近检查",scan.last)
             }.font(.system(size:12))
             Divider()
@@ -124,7 +64,7 @@ struct Card: View {
                     }.accessibilityElement(children:.combine)
                 }
             }.font(.callout)
-            Text("仅管控接入 127.0.0.1:17897 的 HTTPS 隧道").font(.system(size:11)).foregroundStyle(.secondary)
+            Text(scan.auditWarning ? scan.gateway + " · 网关外连接不受控" : "仅管控接入 127.0.0.1:17897 的 HTTPS 隧道").font(.system(size:11)).foregroundStyle(.secondary)
         }.padding(.horizontal,17).padding(.vertical,12).frame(width:320,alignment:.leading)
     }
     func row(_ key:String,_ val:String)->some View{
@@ -140,10 +80,24 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
     var online=false,lastOK=Date.distantPast
     private(set) var access:GatewayAccess = .checking("正在启动")
     var open:Bool {access == .allowed}
-    private var menuVisible=false
-    private var showingStatus:Bool {menuVisible || window?.isVisible == true}
     let scan=Scan()
-    let desktop=DesktopMonitor()
+    var sound: () -> Void = { NSSound.beep() }
+    lazy var desktop: DesktopMonitor = {
+        let monitor = DesktopMonitor()
+        monitor.onAudit = { [weak self] target, audit in
+            guard let self else { return }
+            if let audit {
+                self.log("\(target.title) 网关外连接 \(audit.outside) 条 · \(audit.description)")
+                self.sound()
+            } else {
+                self.log("\(target.title) 网关外连接提醒已结束")
+            }
+            self.scan.auditWarning = self.desktop.hasWarning
+            self.scan.update(self, true)
+            self.updateIndicator()
+        }
+        return monitor
+    }()
     var window:NSWindow?
     var timer:Timer?
     func log(_ message:String){
@@ -167,21 +121,40 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
         let value=next.message
         let changed=access != next
         if changed {
-            log(value+(check.ip.isEmpty ? "" : " · "+check.ip))
-            if open && !valid && !sleeping && !paused {NSSound.beep()}
+            log(value)
+            if open && !valid && !sleeping && !paused {sound()}
         }
+        if check.proxy { desktop.proxyPort = check.port }
         if open != valid {
             desktop.invalidateConnections()
-            if showingStatus {desktop.sample()}
+            if !sleeping { desktop.sample() }
         }
         access=next
         scan.update(self,changed)
-        if changed || status.button?.image == nil {
-            let image=NSImage(systemSymbolName:valid ? "checkmark.shield.fill":"exclamationmark.shield.fill",accessibilityDescription:value)
-            image?.isTemplate=true;status.button?.image=image
-            status.button?.contentTintColor=valid ? nil:.systemOrange
-            status.button?.toolTip="克学上网 · Claude Control · "+value
-        }
+        if changed || status.button?.image == nil { updateIndicator() }
+    }
+    private func updateIndicator() {
+        let warning = desktop.hasWarning
+        let description = (warning ? "发现网关外连接 · " : "") + access.message
+        let good = open && !warning
+        let symbol = good ? "checkmark.shield.fill" : "exclamationmark.shield.fill"
+        let image = NSImage(systemSymbolName:symbol, accessibilityDescription:description)
+        image?.isTemplate = true
+        status.button?.image = image
+        status.button?.contentTintColor = good ? nil : .systemOrange
+        status.button?.toolTip = "克学上网 · Claude Control · " + description
+    }
+    func willSleep() {
+        sleeping = true
+        invalidate("休眠锁定")
+    }
+    func didWake() {
+        sleeping = false
+        invalidate("唤醒复检")
+    }
+    func networkChanged(available: Bool) {
+        online = available
+        invalidate(available ? "网络变化，正在复检" : "网络不可用")
     }
     func invalidate(_ reason:String){
         scan.reset();epoch+=1;busy=false;check=Check();lastOK = .distantPast
@@ -190,14 +163,13 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
         DispatchQueue.main.asyncAfter(deadline:.now()+0.7){if self.epoch==id {self.tick()}}
     }
     func tick(_ force:Bool=false){
-        if showingStatus { desktop.sample() }
+        if !sleeping { desktop.sample() }
         guard ready && !paused && !sleeping && online else{return}
-        if open && Date().timeIntervalSince(lastOK)>10 {invalidate("检查过期，重新验证");return}
+        if open && !(0...10).contains(Date().timeIntervalSince(lastOK)) {invalidate("检查过期，重新验证");return}
         if busy{return}
         busy=true
-        let id=epoch,prev=check
-        let age=Date().timeIntervalSince(prev.last)
-        let full=force || age>=60 || ((prev.ip.isEmpty || !prev.dns) && age>14)
+        let id=epoch,prev=check,started=Date()
+        let full=force || prev.needsFull(at:Date())
         scan.begin(full)
         queue.async {
             var result=prev
@@ -207,21 +179,39 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
                     if full || row.phase != .running {self.scan.readings[probe]=row}
                 }
             }
-            let c=result
+            let c = result
             DispatchQueue.main.async {
-                guard self.epoch==id else{return}
-                self.busy=false;self.check=c;self.scan.finish(records)
-                if force {
-                    self.log("完整检测通过 "+String(records.values.filter{$0.phase == .pass}.count)+"/5 项")
-                    self.scan.manualPass+=1
-                    self.scan.update(self,true)
-                }
-                let reason=c.issue
-                if reason.isEmpty {self.lastOK=Date();self.set(.allowed)}
-                else {
-                    self.set(.blocked(reason))
-                }
+                self.complete(c, records:records, generation:id, started:started, manual:force)
             }
+        }
+    }
+    func complete(_ result: Check, records: [Probe:Reading], generation: Int, started: Date, manual: Bool) {
+        guard epoch == generation else { return }
+        busy = false
+        let now = Date()
+        guard (0...10).contains(now.timeIntervalSince(started)) else {
+            invalidate("检查过期，重新验证")
+            return
+        }
+        // Decide whether a full sample was due when this check started.
+        // Crossing the timer boundary during local commands is not a failure.
+        if result.issue.isEmpty && (result.last > now || started.timeIntervalSince(result.last) >= Check.refreshInterval) {
+            invalidate("出口结果过期，重新验证")
+            return
+        }
+        check = result
+        scan.finish(records)
+        if manual {
+            log("完整检测通过 " + String(records.values.filter { $0.phase == .pass }.count) + "/5 项")
+            scan.manualPass += 1
+            scan.update(self,true)
+        }
+        let reason = result.issue
+        if reason.isEmpty {
+            lastOK = now
+            set(.allowed)
+        } else {
+            set(.blocked(reason))
         }
     }
     func startGate(){
@@ -251,11 +241,10 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
         else if !CommandLine.arguments.contains("--background") {DispatchQueue.main.async { self.showWindow() }}
         menu.delegate=self;status.menu=menu;set(.checking("正在启动"));startGate()
         let nc=NSWorkspace.shared.notificationCenter
-        nc.addObserver(forName:NSWorkspace.willSleepNotification,object:nil,queue:.main){_ in self.sleeping=true;self.invalidate("休眠锁定")}
-        nc.addObserver(forName:NSWorkspace.didWakeNotification,object:nil,queue:.main){_ in self.sleeping=false;self.invalidate("唤醒复检")}
+        nc.addObserver(forName:NSWorkspace.willSleepNotification,object:nil,queue:.main){_ in self.willSleep()}
+        nc.addObserver(forName:NSWorkspace.didWakeNotification,object:nil,queue:.main){_ in self.didWake()}
         path.pathUpdateHandler={p in DispatchQueue.main.async {
-            self.online=p.status == .satisfied
-            self.invalidate(self.online ? "网络变化，正在复检" : "网络不可用")
+            self.networkChanged(available:p.status == .satisfied)
         }}
         path.start(queue:DispatchQueue(label:"net.harbor.path"))
         timer=Timer(timeInterval:4,repeats:true){_ in self.tick()}
@@ -266,22 +255,21 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
         let i=NSMenuItem(title:title,action:action,keyEquivalent:"");i.target=self;menu.addItem(i)
     }
     func menuWillOpen(_ menu:NSMenu){
-        menuVisible=true
         desktop.sample()
     }
-    func menuDidClose(_ menu:NSMenu){menuVisible=false}
     func menuNeedsUpdate(_ menu:NSMenu){
         menu.removeAllItems()
         let view=NSHostingView(rootView:Card(app:self,scan:scan,monitor:desktop))
         view.frame.size=view.fittingSize
         let head=NSMenuItem();head.view=view;menu.addItem(head);menu.addItem(.separator())
         item("打开克学上网 · Claude Control",#selector(showWindow))
+        item("网络路径详情…",#selector(showDetails))
         item("一键配置…",#selector(showSetup))
         item("Claude 桌面版…",#selector(startClaude))
         item("Orca…",#selector(startOrca))
         item(paused ? "解除锁定并复检":"立即锁定网关",#selector(toggle))
         if !paused {item("重新检查并更新出口读数",#selector(refresh))}
-        if check.issue=="出口 IP 待确认" {item("确认新出口…",#selector(approve))}
+        if check.canApprove {item("确认新出口…",#selector(approve))}
         menu.addItem(.separator())
         if configured(local){item("Claude Code 已接入 · 恢复原代理…",#selector(integrate))}
         else {item("接入 Claude Code…",#selector(integrate))}
@@ -323,11 +311,12 @@ class App:NSObject,NSApplicationDelegate,NSMenuDelegate {
         }catch{desktop.alert("无法重置网络参数")}
     }
     @objc func approve(){
-        let ip=check.ip;guard !ip.isEmpty else{return}
+        guard check.canApprove else{refresh();return}
+        let ip=check.ip
         let alert=NSAlert();alert.messageText="将 "+ip+" 设为可信出口？"
         alert.informativeText="旧出口为 "+read(baseline)+"。请先独立确认新地址。确认后会重新检测。"
         alert.addButton(withTitle:"取消");alert.addButton(withTitle:"确认")
-        if alert.runModal() == .alertSecondButtonReturn && check.ip==ip {
+        if alert.runModal() == .alertSecondButtonReturn && check.ip==ip && check.canApprove {
             do{try check.profile.save();try ip.write(to:baseline,atomically:true,encoding:.utf8);invalidate("重新检查中")}catch{NSSound.beep()}
         }
     }

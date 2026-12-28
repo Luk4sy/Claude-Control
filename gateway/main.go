@@ -109,6 +109,10 @@ func main() {
 	if e != nil {
 		os.Exit(2)
 	}
+	serveGateway(l)
+}
+
+func serveGateway(l net.Listener) {
 	g := &Gate{peers: map[net.Conn]bool{}}
 	go func() {
 		for {

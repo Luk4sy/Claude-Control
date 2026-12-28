@@ -4,6 +4,7 @@ struct NetworkProfile:Codable,Equatable {
     let port:Int
     let device:String
     static var file:URL {dir.appendingPathComponent("network-profile.json")}
+    static var exists: Bool { fm.fileExists(atPath: file.path) }
     static var saved:Self? {
         guard let raw=try? Data(contentsOf:file) else{return nil}
         return try? JSONDecoder().decode(Self.self,from:raw)

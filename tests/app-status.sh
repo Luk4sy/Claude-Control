@@ -12,6 +12,7 @@ let dockTarget:Desktop?=nil
 let app=NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let controller=App()
+controller.sound = {}
 let pipe=Pipe()
 controller.writer=pipe.fileHandleForWriting
 controller.ready=true
@@ -62,7 +63,7 @@ controller.ready=false
 expect(.allowed,.unavailable,"deny")
 assert(status(active) == .unavailable)
 controller.ready=true
-for cause in ["系统 HTTPS 代理异常","TUN 路由偏离预期","出口 IP 待确认","代理出口未确认","本机域名解析失败"] {
+for cause in ["系统 HTTPS 代理异常","TUN 路由偏离预期","出口 IP 待确认","代理出口未确认","代理 DNS 验证失败","两处出口不一致","请重新选择网络"] {
     expect(.blocked(cause),.blocked(cause),"deny")
     assert(status(active) == .blocked(cause) && status(ordinary) == .ordinary(0))
     assert(AppNetworkStatus.code(configured:true,gateway:controller.access) == .codeBlocked)
@@ -85,5 +86,5 @@ controller.set(.allowed)
 assert(!controller.open && status(active) == .unavailable)
 print("PASS missing or closed control channel cannot show an allowed gateway")
 SWIFT
-swiftc -target arm64-apple-macosx14.0 -swift-version 5 "$work/main.swift" Desktop.swift Dashboard.swift UI/*.swift Setup/*.swift -o "$work/check"
+swiftc -target arm64-apple-macosx14.0 -swift-version 5 "$work/main.swift" Desktop.swift Dashboard.swift UI/*.swift Setup/*.swift Network/*.swift -o "$work/check"
 "$work/check" "$work/home"

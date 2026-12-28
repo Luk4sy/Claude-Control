@@ -26,23 +26,30 @@ struct Overview:View {
                     Label("克学上网 · Claude Control",systemImage:"atom").font(.callout.weight(.semibold)).foregroundStyle(accent)
                     Text("相信克学，拒绝玄学。").font(.caption).foregroundStyle(ink.opacity(0.77))
                 }
-                Text(scan.gateway).font(.system(size:25,weight:.bold,design:.rounded)).lineLimit(1).minimumScaleFactor(0.78)
-                Text(scan.checkingFull ? "小克正在检查网络路径…" : "最近检查  "+scan.last+"    ·    本地网关  127.0.0.1:17897")
+                Text(scan.auditWarning ? "发现网关外连接" : scan.gateway).font(.system(size:25,weight:.bold,design:.rounded)).lineLimit(1).minimumScaleFactor(0.78)
+                Text(scan.auditWarning ? scan.gateway+"  ·  请查看路径详情" :
+                     (scan.checkingFull ? "小克正在检查网络路径…" : "最近检查  "+scan.last+"    ·    本地网关  127.0.0.1:17897"))
                     .font(.callout).monospacedDigit().foregroundStyle(ink.opacity(0.8))
             }
             Spacer(minLength:0)
             ZStack {
-                ForEach(Probe.allCases){probe in
-                    let phase=scan.readings[probe]?.phase
-                    Circle().trim(from:0.014,to:0.186)
-                        .stroke(phase == .fail ? Color.red : phase == .pass ? mint : phase == .running ? accent : ink.opacity(0.14),style:StrokeStyle(lineWidth:5,lineCap:.round))
-                        .rotationEffect(.degrees(-90+72*Double(probe.id)))
+                if scan.auditWarning {
+                    Circle().fill(accent.opacity(0.11))
+                    Image(systemName:"exclamationmark.triangle.fill")
+                        .font(.system(size:32,weight:.semibold)).foregroundStyle(accent)
+                } else {
+                    ForEach(Probe.allCases){probe in
+                        let phase=scan.readings[probe]?.phase
+                        Circle().trim(from:0.014,to:0.186)
+                            .stroke(phase == .fail ? Color.red : phase == .pass ? mint : phase == .running ? accent : ink.opacity(0.14),style:StrokeStyle(lineWidth:5,lineCap:.round))
+                            .rotationEffect(.degrees(-90+72*Double(probe.id)))
+                    }
+                    HStack(alignment:.firstTextBaseline,spacing:1) {
+                        Text(String(count)).font(.system(size:27,weight:.bold,design:.rounded))
+                        Text("/5").font(.system(size:14,weight:.medium,design:.rounded)).foregroundStyle(ink.opacity(0.73))
+                    }.monospacedDigit()
                 }
-                HStack(alignment:.firstTextBaseline,spacing:1) {
-                    Text(String(count)).font(.system(size:27,weight:.bold,design:.rounded))
-                    Text("/5").font(.system(size:14,weight:.medium,design:.rounded)).foregroundStyle(ink.opacity(0.73))
-                }.monospacedDigit()
-            }.frame(width:72,height:72).accessibilityElement(children:.ignore).accessibilityLabel("最近结果，五项中通过 \(count) 项")
+            }.frame(width:72,height:72).accessibilityElement(children:.ignore).accessibilityLabel(scan.auditWarning ? "发现网关外连接" : "最近结果，五项中通过 \(count) 项")
             VStack(spacing:9){
                 Button(action:app.refresh){
                     Label("完整检测",systemImage:"arrow.clockwise").frame(width:102,height:32)

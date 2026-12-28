@@ -42,5 +42,5 @@ assert(NetworkProfile.proxyPort("HTTPSEnable : 1\nHTTPSProxy : example.org\nHTTP
 assert(NetworkProfile.valid("utun8") && !NetworkProfile.valid("en0"))
 print("PASS alternate port, recursive proxy rejected, TUN validation")
 END
-swiftc -swift-version 5 build/onboarding/main.swift Desktop.swift Dashboard.swift UI/*.swift Setup/*.swift -o build/onboarding/run
+swiftc -swift-version 5 build/onboarding/main.swift Desktop.swift Dashboard.swift UI/*.swift Setup/*.swift Network/*.swift -o build/onboarding/run
 build/onboarding/run

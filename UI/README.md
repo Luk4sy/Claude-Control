@@ -1,7 +1,9 @@
 # 检测视图
 
-主窗口由 Dashboard.swift 组装。Scan 只在主线程更新，Probe 记录各项的单调时钟耗时。每轮局部检查保留最近一次公网和 DNS 的检测时间，网络环境变化时清空结果。完整检测的五条记录单独保存，回放使用内存快照。网关授权不依赖回放，也不等待界面动画。
+`Dashboard.swift` 组装主窗口，`Scan` 在主线程发布最近的读数和网关状态。局部检测沿用上次完整检测的出口信息。网络变化会清空读数，回放只读内存快照。
 
-在项目目录运行 ./build.sh 构建。运行 bash tests/visual.sh 可执行只读探测和本地渲染，输出位于 build/visual。脚本会通过本地 Clash 访问 Cloudflare，并以构造数据渲染路由失败和锁定状态，不会修改正在运行的网关。
+应用面板和菜单栏共用 `AppNetworkStatus`。后台通过 `DesktopMonitor` 采样桌面应用的连接，网关授权状态变化时清空网关连接数，丢弃跨越切换的旧采样。网关外连接提醒独立于放行状态。原始套接字列表不写入日志。
 
-主面板和菜单栏共用 AppNetworkStatus。网关变更放行状态时清空连接计数，丢弃变化前尚未返回的采样。运行 `bash tests/app-status.sh` 可用临时目录和本地管道验证状态及网关指令，无需启动或暂停真实网关。
+`PathDetails` 展示两处 IPv4 读数、代理 IPv6、代理 DNS 和系统解析器路由。检测和采样代码位于 `Network/`。
+
+运行 `./build.sh` 后，用 `bash tests/visual.sh` 将示例数据渲染到 `build/visual`。脚本使用临时配置，不调用公网服务。其他验证步骤见[故障测试](../docs/verification.md)。

@@ -23,7 +23,13 @@ struct Activity:View {
                     Button(scan.code ? "恢复原代理…":"接入…",action:app.integrate)
                         .buttonStyle(.borderless).help(scan.code ? "恢复原代理":"接入本地网关")
                 }
-                Text("仅显示本地网关状态。Claude Code 设置在新会话生效。").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                if scan.auditWarning {
+                    Button("查看网关外连接详情", systemImage: "exclamationmark.triangle.fill", action:app.showDetails)
+                        .buttonStyle(.borderless).font(.callout.weight(.medium))
+                } else {
+                    Text("桌面连接约 4 秒检查一次。Claude Code 仅显示配置。")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                }
             }.padding(17).background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:16))
             VStack(alignment:.leading,spacing:10) {
                 HStack{
@@ -31,7 +37,7 @@ struct Activity:View {
                     Spacer()
                     Button("全部日志",action:app.logs).buttonStyle(.borderless)
                 }
-                ForEach(Array(scan.events.enumerated()),id:\.offset){_,event in
+                ForEach(Array(scan.events.prefix(4).enumerated()),id:\.offset){_,event in
                     let message=String(event.dropFirst(10)).components(separatedBy:" · ").first ?? ""
                     HStack(spacing:10){
                         Text(String(event.prefix(8))).monospacedDigit().foregroundStyle(.secondary)

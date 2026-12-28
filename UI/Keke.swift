@@ -8,6 +8,7 @@ enum Keke:String, CaseIterable {
         return (mood,image)
     })
     static func mood(_ scan:Scan)->Self {
+        if scan.auditWarning {return .alert}
         if scan.locked || scan.gateway=="休眠锁定" {return .sleep}
         if scan.checkingFull {return .inspect}
         if case .checking = scan.access {return .inspect}

@@ -19,7 +19,7 @@ done
 iconutil -c icns build/CC.iconset -o "$app/Resources/Keke.icns"
 plutil -insert CFBundleIconFile -string Keke.icns "$app/Info.plist"
 (cd gateway && go test ./... && go build -trimpath -o "$app/MacOS/harbor-gate" .)
-swiftc -target arm64-apple-macosx14.0 -swift-version 5 -O main.swift Dashboard.swift Desktop.swift UI/*.swift Setup/*.swift -o "$app/MacOS/ClaudeControl"
+swiftc -target arm64-apple-macosx14.0 -swift-version 5 -O main.swift Dashboard.swift Desktop.swift UI/*.swift Setup/*.swift Network/*.swift -o "$app/MacOS/ClaudeControl"
 codesign --force -s - "$app/MacOS/harbor-gate"
 codesign --force -s - "$app/.."
 codesign --verify --deep --strict "$app/.."

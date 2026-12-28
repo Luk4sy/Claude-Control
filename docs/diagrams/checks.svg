@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="494" viewBox="0 0 800 494" class="checks" role="img" aria-labelledby="title desc">
   <title id="title">网络检查的顺序、条件和频率</title>
-  <desc id="desc">先检查系统 HTTPS 代理和两条测试路由，未通过时跳过后两项。再检查代理出口 IPv4 与本机 DNS 解析。出口有变化时请先独立核实。</desc>
+  <desc id="desc">先检查系统 HTTPS 代理和四条测试路由，未通过时跳过后两项。再核对两处 IPv4 读数与代理 DNS。出口有变化时请先独立核实。</desc>
   <defs>
     <linearGradient id="paper" x1="0" y1="0" x2="1" y2=".25">
       <stop stop-color="#fff1dd"/><stop offset=".57" stop-color="#fff8ef"/><stop offset="1" stop-color="#f1f9f4"/>
@@ -62,7 +62,7 @@
     <use xlink:href="#tick" x="32" y="116"/><text x="55" y="124">IPv4 路由</text>
     <use xlink:href="#tick" x="32" y="157"/><text x="55" y="165">IPv6 路由</text>
     <path d="M174 108h8v55h-8" class="line" stroke="#90b9aa" style="stroke-width:2.5"/>
-    <text x="207" y="124" class="detail">两条测试路由都走</text>
+    <text x="207" y="124" class="detail">四条测试路由都走</text>
     <text x="207" y="163" class="detail">你选定的虚拟网卡</text>
   </g>
   <path d="M52 212v27m-10 -10 10 10 10 -10" class="mint-stroke line" stroke="#138371"/>
@@ -70,11 +70,11 @@
   <g transform="translate(20 246)">
     <rect class="panel" width="510" height="144" rx="19" fill="#fff" stroke="#edd9c6" stroke-width="2"/>
     <use xlink:href="#clock" x="32" y="30"/>
-    <text x="57" y="38" class="orange">约每分钟一次</text>
+    <text x="57" y="38" class="orange">约每 20 秒一次</text>
     <use xlink:href="#tick" x="32" y="74"/><text x="55" y="82">公网出口</text>
-    <text x="184" y="82" class="detail">出口 IPv4 与可信地址一致</text>
-    <use xlink:href="#tick" x="32" y="116"/><text x="55" y="124">DNS 解析</text>
-    <text x="184" y="124" class="detail">本机能解析测试域名</text>
+    <text x="184" y="82" class="detail">两处 IPv4 均与可信地址一致</text>
+    <use xlink:href="#tick" x="32" y="116"/><text x="55" y="124">代理 DNS</text>
+    <text x="184" y="124" class="detail">通过 DoH 查询 AAAA 记录</text>
   </g>
   <g class="mint-stroke line" stroke="#138371">
     <path d="M540 111H552Q562 111 562 121V307Q562 317 552 317H540M562 204H586m-10 -10 10 10 -10 10"/>

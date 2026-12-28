@@ -12,12 +12,16 @@ struct Dashboard: View {
                 TracePanel(app:controller,scan:controller.scan).frame(width:430)
                 Activity(app:controller,scan:controller.scan)
             }.frame(height:418)
-        }.sheet(isPresented:$scan.setup){SetupPanel(app:controller,scan:scan)}.padding(20).frame(width:854)
+        }
+        .sheet(isPresented:$scan.setup){SetupPanel(app:controller,scan:scan)}
+        .sheet(isPresented:$scan.details){PathDetails(scan:scan,monitor:controller.desktop)}
+        .padding(20).frame(width:854)
         .background(scheme == .dark ? Color(red:0.105,green:0.095,blue:0.095) : Color(red:0.975,green:0.955,blue:0.935))
     }
 }
 extension App:NSWindowDelegate {
-    @objc func showSetup(){showWindow();scan.setup=true}
+    @objc func showSetup(){showWindow();if !scan.details {scan.setup=true}}
+    @objc func showDetails(){showWindow();if !scan.setup {scan.details=true}}
     @objc func showWindow(){
         desktop.sample()
         if window == nil {
@@ -30,7 +34,7 @@ extension App:NSWindowDelegate {
             w.setContentSize(NSSize(width:854,height:610))
             w.center()
             window=w
-            if read(baseline).isEmpty { DispatchQueue.main.async{ self.scan.setup=true } }
+            if read(baseline).isEmpty { DispatchQueue.main.async{ if !self.scan.details { self.scan.setup=true } } }
         }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps:true)
