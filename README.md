@@ -20,9 +20,10 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
-    <img src="docs/dashboard-light.png" width="800" alt="克学上网主面板示例，左侧显示五项检查，右侧显示应用接入状态和最近动态。图中使用示例数据。">
-  </picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.webp">
+    <img src="docs/dashboard-light.webp" width="800" alt="克学上网主面板，显示五项网络检查、应用接入状态和最近动态">
+  </picture><br>
+  <sub>主面板示例　·　<a href="docs/dashboard-light.png">浅色原图</a>　·　<a href="docs/dashboard-dark.png">深色原图</a></sub>
 </p>
 
 ## 为什么做这个项目
