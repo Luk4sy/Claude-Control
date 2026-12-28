@@ -1,0 +1,115 @@
+import Cocoa
+import SwiftUI
+
+enum Desktop: String,CaseIterable {
+    case claude="Claude",orca="Orca"
+    var title:String { self == .claude ? "Claude 桌面版" : "Orca" }
+    var id:String { self == .claude ? "com.anthropic.claudefordesktop":"com.stablyai.orca" }
+    var url:URL {
+        let system=URL(fileURLWithPath:"/Applications/"+rawValue+".app")
+        return [system,Installer.apps.appendingPathComponent(rawValue+".app")].first{Bundle(url:$0)?.bundleIdentifier==id} ?? system
+    }
+    var installed:Bool {Bundle(url:url)?.bundleIdentifier==id}
+    var running:NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier:id).first{!$0.isTerminated} }
+    var flag:String { "--proxy-server="+local }
+    func usesFlag(_ pid:pid_t)->Bool {
+        run("/bin/ps",["-ww","-p",String(pid),"-o","command="]).split(whereSeparator:{$0.isWhitespace}).contains(Substring(flag))
+    }
+    func snapshot()->DesktopState {
+        let prefix=url.path+"/Contents/"
+        let rows=run("/bin/ps",["-axo","pid=,comm="]).split(separator:"\n").map{$0.split(maxSplits:1,whereSeparator:{$0.isWhitespace})}.filter{$0.count==2 && $0[1].hasPrefix(prefix)}
+        guard let m=rows.first(where:{$0[1]==prefix+"MacOS/"+rawValue}),let pid=Int32(m[0]) else{return DesktopState()}
+        let ids=rows.map{String($0[0])}.joined(separator:",")
+        let sockets=run("/usr/sbin/lsof",["-nP","-a","-p",ids,"-iTCP","-sTCP:ESTABLISHED","-Fn"])
+        let count=sockets.split(separator:"\n").filter{$0.hasSuffix("->127.0.0.1:17897")}.count
+        return DesktopState(running:true,configured:usesFlag(pid),connections:count)
+    }
+}
+struct DesktopState {
+    var running=false,configured=false,connections=0
+    var text:String {
+        if !running{return "未运行"}
+        let detail=connections==0 ? "暂无连接":"网关连接 "+String(connections)
+        return (configured ? "已指定代理":"普通启动")+" · "+detail
+    }
+}
+final class DesktopMonitor:ObservableObject {
+    @Published var states=[Desktop:DesktopState]()
+    @Published var pending=Set<Desktop>()
+    var sampling=false
+    func sample(){
+        guard !sampling else{return}
+        sampling=true
+        DispatchQueue.global(qos:.utility).async {
+            let next=Dictionary(uniqueKeysWithValues:Desktop.allCases.map{($0,$0.snapshot())})
+            DispatchQueue.main.async {self.states=next;self.sampling=false}
+        }
+    }
+    func alert(_ message:String){
+        let a=NSAlert();a.messageText=message;a.runModal()
+    }
+    func start(_ target:Desktop,_ app:App){
+        guard !pending.contains(target) else{return}
+        if let current=target.running, target.usesFlag(current.processIdentifier) {
+            current.activate(options:[]);return
+        }
+        guard app.open else{alert("请先等待本地网关放行。");return}
+        if let old=target.running {
+            let a=NSAlert()
+            a.messageText="退出并重新打开"+target.title+"？"
+            a.informativeText="启动代理只在新进程生效。请先保存工作，重开会中断正在进行的会话和任务。若应用拒绝退出，不会强制结束。"
+            a.addButton(withTitle:"取消");a.addButton(withTitle:"退出并接入")
+            guard a.runModal() == .alertSecondButtonReturn,app.open else{return}
+            pending.insert(target)
+            guard old.terminate() else{pending.remove(target);alert("无法请求退出，请手动退出后再接入。");return}
+            waitForExit(old,target,app,until:Date().addingTimeInterval(40))
+        }else{launch(target,app)}
+    }
+    func waitForExit(_ old:NSRunningApplication,_ target:Desktop,_ app:App,until:Date){
+        if old.isTerminated && target.running == nil {launch(target,app);return}
+        if Date()>until {pending.remove(target);alert("原应用仍在运行，已取消接入。");return}
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.5){self.waitForExit(old,target,app,until:until)}
+    }
+    func launch(_ target:Desktop,_ app:App){
+        guard app.open, target.running == nil,Bundle(url:target.url)?.bundleIdentifier==target.id else{
+            pending.remove(target);alert("请检查网关状态、应用安装路径及是否已完全退出。");return
+        }
+        pending.insert(target)
+        let config=NSWorkspace.OpenConfiguration()
+        config.arguments=[target.flag,"--disable-quic"]
+        config.environment=["HTTP_PROXY":local,"HTTPS_PROXY":local,"http_proxy":local,"https_proxy":local,"NO_PROXY":"localhost,127.0.0.1,::1","no_proxy":"localhost,127.0.0.1,::1"]
+        NSWorkspace.shared.openApplication(at:target.url,configuration:config){process,error in
+            DispatchQueue.main.async {
+                self.pending.remove(target);self.sample()
+                if let err=error {self.alert(err.localizedDescription);return}
+                guard let p=process,target.usesFlag(p.processIdentifier) else {
+                    self.alert("未检测到启动代理参数，请完全退出应用后重试。");return
+                }
+                app.log(target.title+" 已带代理参数启动")
+            }
+        }
+    }
+}
+struct DesktopRows:View {
+    let app:App
+    @ObservedObject var monitor:DesktopMonitor
+    var body:some View{
+        VStack(spacing:12) {
+            ForEach(Desktop.allCases,id:\.self){ target in
+                let state=monitor.states[target] ?? DesktopState()
+                let pending=monitor.pending.contains(target)
+                HStack(spacing:10){
+                    Image(nsImage:NSWorkspace.shared.icon(forFile:target.url.path)).resizable().frame(width:34,height:34)
+                    VStack(alignment:.leading,spacing:3){
+                        Text(target.title).fontWeight(.medium)
+                        Text(pending ? "处理中…" : state.text).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    Spacer()
+                    Button(state.configured ? "显示应用":(state.running ? "重开接入…":"通过网关启动")){
+                        monitor.start(target,app)
+                    }.disabled(!target.installed || pending || (!app.open && !state.configured))
+                }
+            }
+        }
+    }
+}
