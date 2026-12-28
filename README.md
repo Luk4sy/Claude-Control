@@ -1,5 +1,6 @@
+<!-- README 图片取自已发布的 v1.8 标签。更新截图时同步调整图片地址中的版本。 -->
 <h1 align="center">
-  <img src="docs/app-icon.png" width="120" height="120" alt="小克举着绿色盾牌"><br>
+  <a href="docs/app-icon.png"><img src="https://cdn.jsdelivr.net/gh/Luk4sy/Claude-Control@v1.8/docs/app-icon.png" width="120" height="120" alt="小克举着绿色盾牌"></a><br>
   克学上网　Claude&nbsp;Control
 </h1>
 
@@ -10,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Luk4sy/Claude-Control/releases/download/v1.8/Claude-Control-1.8-arm64.dmg"><img src="docs/download.svg" width="226" height="50" alt="下载 macOS 版 v1.8（DMG）"></a><br>
+  <a href="https://github.com/Luk4sy/Claude-Control/releases/download/v1.8/Claude-Control-1.8-arm64.dmg"><img src="https://cdn.jsdelivr.net/gh/Luk4sy/Claude-Control@v1.8/docs/download.svg" width="226" height="50" alt="下载 macOS 版 v1.8（DMG）"></a><br>
   <sub>Apple 芯片 · macOS 14+ · <a href="https://github.com/Luk4sy/Claude-Control/releases/latest">版本说明</a> · <a href="LICENSE">MIT</a></sub>
 </p>
 
@@ -20,15 +21,15 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.webp">
-    <img src="docs/dashboard-light.webp" width="800" alt="克学上网主面板，显示五项网络检查、应用联网状态和最近动态">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/Luk4sy/Claude-Control@v1.8/docs/dashboard-dark.webp">
+    <img src="https://cdn.jsdelivr.net/gh/Luk4sy/Claude-Control@v1.8/docs/dashboard-light.webp" width="800" alt="克学上网主面板，显示五项网络检查、应用联网状态和最近动态">
   </picture><br>
   <sub>主面板示例　·　<a href="docs/dashboard-light.png">浅色原图</a>　·　<a href="docs/dashboard-dark.png">深色原图</a></sub>
 </p>
 
 ## 为什么做这个项目
 
-<img align="right" src="docs/keke-alert.png" alt="举着警示牌的小克" width="80">
+<a href="docs/keke-alert.png"><img align="right" src="https://cdn.jsdelivr.net/gh/Luk4sy/Claude-Control@v1.8/docs/keke-alert.png" alt="举着警示牌的小克" width="80"></a>
 
 2026 年，我一共被封了 **6 个 Claude 号**，实在受不了了。
 
@@ -42,7 +43,7 @@ Mac 刚睡醒，Wi-Fi 连上了，代理还没准备好，后台的应用可能�
 
 克学上网常驻 macOS 菜单栏。准备好支持系统 HTTPS 代理和 TUN 的代理客户端，打开 [DMG 安装包](https://github.com/Luk4sy/Claude-Control/releases/download/v1.8/Claude-Control-1.8-arm64.dmg)，按图配置。
 
-![开启系统 HTTPS 代理和 TUN，核对出口并一键配置。Claude Desktop 和 Orca 从 Dock 的克学版入口启动。若面板显示「普通启动」，先保存工作再点「重开接入」。Claude Code 新开会话即可，原代理可从菜单栏恢复](docs/diagrams/setup.svg)
+[![开启系统 HTTPS 代理和 TUN，核对出口并一键配置。Claude Desktop 和 Orca 从 Dock 的克学版入口启动。若面板显示「普通启动」，先保存工作再点「重开接入」。Claude Code 新开会话即可，原代理可从菜单栏恢复](https://cdn.jsdelivr.net/gh/Luk4sy/Claude-Control@v1.8/docs/diagrams/setup.svg)](docs/diagrams/setup.svg)
 
 启动 Claude Desktop 或 Orca 时，认准 **Dock 里带小克角标的「克学版」**。从原图标启动不会自动接入网关。
 
@@ -61,7 +62,7 @@ Mac 刚睡醒，Wi-Fi 连上了，代理还没准备好，后台的应用可能�
 
 网关收到休眠、唤醒或切网通知后，会断开已有连接。复检通过后，应用就能重新连接。
 
-![应用经本地网关连接本机代理。网关锁定时断开旧连接并拒绝新请求，网络恢复后重新检查。五项通过才允许重连，否则保持锁定，修复后可点「完整检测」](docs/diagrams/gateway.svg)
+[![应用经本地网关连接本机代理。网关锁定时断开旧连接并拒绝新请求，网络恢复后重新检查。五项通过才允许重连，否则保持锁定，修复后可点「完整检测」](https://cdn.jsdelivr.net/gh/Luk4sy/Claude-Control@v1.8/docs/diagrams/gateway.svg)](docs/diagrams/gateway.svg)
 
 网关只管经过它的 HTTPS 连接。应用或子进程自行直连时，网关拦不到。
 
@@ -69,7 +70,7 @@ Mac 刚睡醒，Wi-Fi 连上了，代理还没准备好，后台的应用可能�
 
 每一项最近一次检查都通过了。想看现在的结果，点一下「完整检测」。
 
-![约每 4 秒检查本机 HTTPS 代理及 IPv4、IPv6 测试路由，任一失败则跳过后两项。约每分钟核对出口 IPv4 和 DNS 解析。出口变化时，先独立核实新地址，再到菜单栏点「确认新出口」](docs/diagrams/checks.svg)
+[![约每 4 秒检查本机 HTTPS 代理及 IPv4、IPv6 测试路由，任一失败则跳过后两项。约每分钟核对出口 IPv4 和 DNS 解析。出口变化时，先独立核实新地址，再到菜单栏点「确认新出口」](https://cdn.jsdelivr.net/gh/Luk4sy/Claude-Control@v1.8/docs/diagrams/checks.svg)](docs/diagrams/checks.svg)
 
 只有 IPv4 会核对实际出口，依据是通过代理访问 Cloudflare 时返回的地址。IPv6 只查路由，DNS 只测本机能否解析域名。
 
